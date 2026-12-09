@@ -7,10 +7,9 @@ use std::{
     vec,
 };
 
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use entity::{
     dto::{add_price_history, PriceHistory},
-    enums::StockStatus,
     stock_item::*,
     syndicate_item::SyndicateItemPaginationQueryDto,
     wish_list::*,
@@ -24,13 +23,13 @@ use wf_market::{
 };
 
 use crate::{
-    app::{AppState, ItemSettings, Settings, SyndicateSettings},
+    app::{AppState, ItemSettings, Settings},
     cache::types::{CacheTradableItem, ItemPriceInfo},
     enums::*,
     live_scraper::*,
     send_event,
     types::*,
-    utils::{modules::states, ErrorFromExt, OrderListExt, SubTypeExt},
+    utils::{modules::states, ErrorFromExt, SubTypeExt},
     DATABASE,
 };
 
@@ -451,14 +450,9 @@ async fn handler_wfm_error(
         | wf_market::errors::ApiError::NotFound(_)
         | wf_market::errors::ApiError::OrderLimitExceeded(_) => {
             wfm_client.order().my_orders().await.ok();
-            wfm_client
-                .order()
-                .cache_orders_mut()
-                .apply_trade_info()
-                .ok();
             trace(
                 format!("{}:{}", component, action),
-                "Refreshed cached orders due to order limit exceeded",
+                format!("Refreshed cached orders due to {}", e.error_type()),
                 options,
             );
             LogLevel::Warning

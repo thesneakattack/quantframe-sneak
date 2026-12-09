@@ -1,8 +1,8 @@
-import { Box, Group, NumberInput } from "@mantine/core";
 import { TauriTypes } from "$types";
-import { useTranslateForms } from "@hooks/useTranslate.hook";
-import { UseFormReturnType } from "@mantine/form";
 import { TooltipIcon } from "@components/Shared/TooltipIcon";
+import { useTranslateForms } from "@hooks/useTranslate.hook";
+import { Box, Group, NumberInput, Switch } from "@mantine/core";
+import { UseFormReturnType } from "@mantine/form";
 
 export type RivenPanelProps = {
   form: UseFormReturnType<TauriTypes.Settings>;
@@ -56,8 +56,16 @@ export const RivenPanel = ({ form }: RivenPanelProps) => {
           radius="md"
           {...form.getInputProps(getFieldPath("general.update_interval"))}
         />
+        <Switch
+          label={
+            <Group gap={4}>
+              {useTranslateFormFields("use_predict.label")}
+              <TooltipIcon label={useTranslateFormFields("use_predict.tooltip")} link={useTranslateFormFields("use_predict.link")} />
+            </Group>
+          }
+          {...form.getInputProps(getFieldPath("wts.use_predict"), { type: "checkbox" })}
+        />
       </Group>
     </Box>
   );
 };
-

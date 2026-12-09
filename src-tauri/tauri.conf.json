@@ -24,7 +24,7 @@
   },
   "productName": "Quantframe",
   "mainBinaryName": "Quantframe",
-  "version": "1.6.29",
+  "version": "1.6.31",
   "identifier": "dev.kenya.quantframe",
   "plugins": {
     "updater": {
@@ -43,6 +43,8 @@
         "title": "Quantframe - By Kenya-DK",
         "width": 1455,
         "height": 912,
+        "minWidth": 1024,
+        "minHeight": 680,
         "useHttpsScheme": true
       }
     ],
