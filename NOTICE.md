@@ -5,12 +5,18 @@ This program is a modified version of **Quantframe**, originally created by
 
 - Upstream project: https://github.com/Kenya-DK/quantframe-react
 - Upstream branch used as the baseline: `development`
-- Upstream version at the point of divergence: `1.6.29`
-- Baseline imported: 3 October 2026
+- Upstream version at the point of divergence: `1.6.29`, imported 3 October 2026
+- Current upstream baseline: `1.6.31` (upstream commit `2a45471a`), merged 9 December 2026
 
 This repository is **not** a fork in the GitHub sense and carries none of the
-upstream commit history. Commit `78c87d1` is a verbatim, unmodified snapshot of
-the upstream tree, so every change made here is visible as a diff against it.
+upstream commit history. Each upstream release this build is based on is
+imported as a verbatim, unmodified snapshot on the `vendor/quantframe-react`
+branch: `78c87d1` (1.6.29), then `2a03faa3` (1.6.31). Every change made here is
+visible as a diff against the latest one:
+
+```bash
+git diff vendor/quantframe-react HEAD
+```
 
 In accordance with GPL-3.0 §5(a), the following changes have been made to the
 original work. This list is maintained as changes are made.
@@ -31,6 +37,7 @@ original work. This list is maintained as changes are made.
 | WF Inventory: Parts, Mods, Sets, Relics and Arcanes | Five new tabs listing owned tradable parts, mods, item sets, relics and arcanes, each with a warframe.market value, an owned count and a one-click add to stock. Sets show component completion and only complete sets can be listed. Relics group their four refinements onto one row, valued at the best of them, and list per refinement. Arcanes are split from Mods and keep their rank. Filters for minimum value (tied to the live scraper's `min_profit`), spare count, vault status and mastery; sort by several columns in priority order | Upstream's WF Inventory had only Rivens and Syndicates, so there was no way to see which owned parts and mods are worth listing for the scraper to sell. Relics and arcanes were split out because they are separate decisions: a relic is chosen by refinement and an arcane by rank, and mixed into Parts and Mods they were buried by thousands of near-worthless rows. |
 | Inventory valuations | Values come from the bundled item-price cache, with anything it does not cover filled in from warframe.market by a background trickle (10 every 30s) that refreshes the most valuable first and remembers what it learns across restarts. A resolved value stands for a day before being asked again, and the backfill runs at the request ceiling while rows are due rather than on a fixed cadence. The figure is the 48 hour volume-weighted average where the item has traded that recently, falling back to the 90 day average where it has not | Pricing on demand made sorting hang and would have hammered the endpoint. Nothing in the tabs needs an up-to-the-second figure. Refreshing hourly was self-defeating: re-asking every known price every hour consumed the entire request budget, so rows with no price at all stayed queued behind it indefinitely and never resolved. A daily cadence is still well inside the 48 hour window the figure describes, and leaves the budget free to finish the dataset. The fallback exists because most of the inventory does not trade every two days: over a sample of 25 rows carrying no price, 48 hours could price 3 where 90 days could price 21, so without it most mods and relics stay permanently unpriced. |
 | Build environment | Added `.ddev/` — a containerised Rust + Node toolchain for reproducible builds and checks | New; does not alter program behaviour. |
+| CI pnpm version | The inherited `build.yml` and `pr-build-check.yml` no longer pass `version:` to `pnpm/action-setup`; pnpm is pinned once, as an exact version in `package.json`'s `packageManager` | Upstream's `version: 10` and an exact `packageManager` pin make `pnpm/action-setup@v4` fail outright. The exact pin is what the DDEV container's corepack uses, so local and CI builds run the same pnpm. |
 
 ## Defect fixes
 
@@ -39,7 +46,7 @@ table above because they restore intended behaviour rather than diverge from it.
 
 | Defect | Effect |
 | --- | --- |
-| `rename_all = "snake_case"` split the acronyms in four `ApplicationEvent` variants, emitting `w_f_inventory_update` and `w_f_m_auction_*` where the API accepts `wf_inventory_update` and `wfm_auction_*` | Those events were rejected with HTTP 400. Because a failed flush re-queues its batch, a single one became a poison pill that stalled the whole analytics queue and retried every 10 seconds indefinitely. Now covered by regression tests |
+| `rename_all = "snake_case"` split the acronyms in four `ApplicationEvent` variants, emitting `w_f_inventory_update` and `w_f_m_auction_*` where the API accepts `wf_inventory_update` and `wfm_auction_*` | Those events were rejected with HTTP 400. Because a failed flush re-queued its batch, a single one became a poison pill that stalled the whole analytics queue and retried every 10 seconds indefinitely. Upstream 1.6.31 now drops rejected batches instead, which ends the stall but still loses those events, and every event batched with them; the names themselves are still wrong upstream. Now covered by regression tests |
 | `utils::file_watcher` tested `*pos > size \|\| size < *pos` — the same comparison transposed | Dead operand; separately, the truncation trace logged the position after zeroing it, so every rotation reported `Current Position: 0` |
 | `qf_api` `Display for ApiError` called `println!` | Debug output leaked to stdout whenever a parsing error was formatted, including from logging paths |
 | A stray `debugger;` in the item-details save handler | Halted the app for anyone with devtools open |

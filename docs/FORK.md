@@ -6,41 +6,88 @@ A modified build of [Quantframe](https://github.com/Kenya-DK/quantframe-react) b
 Kenya-DK, in an independent repository rather than a GitHub fork. See
 [`NOTICE.md`](../NOTICE.md) for the full list of changes and the GPL-3.0 position.
 
-`78c87d1` is the pristine upstream snapshot. To see everything this fork changes:
+The `vendor/quantframe-react` branch holds pristine upstream snapshots, one
+commit per upstream release this build has been based on. Its tip is the
+current baseline, so everything this fork changes is:
 
 ```bash
-git diff 78c87d1..HEAD
+git diff vendor/quantframe-react HEAD
 ```
 
 ## Pulling in upstream changes
 
-**This is a hard fork. Merging upstream is no longer a realistic workflow.**
+Upstream's history is never brought in. Each sync imports upstream's tree as
+one new snapshot commit on `vendor/quantframe-react` and merges that into
+`main`. `main` gets a real merge whose base is the previous snapshot, and the
+repository still carries no upstream commits. The first sync, 1.6.29 to
+1.6.31, was done this way on 9 December 2026.
 
-That was a deliberate choice, and it has a cost worth understanding. The cleanup
-commits reformatted every Rust file with rustfmt, applied ~490 clippy fixes and
-repaired 27 doctests. Upstream did none of that, so a merge would now conflict
-across essentially the whole of `src-tauri/`, not just the handful of files in
-`NOTICE.md`.
-
-If you need a specific upstream fix, cherry-pick the change by hand rather than
-merging:
+A plain `git merge` of the snapshot would conflict in nearly every Rust file
+upstream touched. The cleanup commits reformatted the whole tree with rustfmt,
+and upstream did not. The fix is to merge against **rustfmt'd copies** of both
+snapshots, so formatting cancels out and only real overlaps conflict. For
+1.6.31 that was 17 files out of 120.
 
 ```bash
-git remote add upstream https://github.com/Kenya-DK/quantframe-react.git
+git remote add upstream https://github.com/Kenya-DK/quantframe-react.git   # once
 git fetch upstream development
-git log upstream/development --oneline        # find the change
-git show <sha>                                # read it, then apply by hand
+
+# 1. Import the new snapshot onto the vendor branch.
+OLD=$(git rev-parse vendor/quantframe-react)
+NEW=$(git commit-tree "upstream/development^{tree}" -p "$OLD" \
+      -m "Import upstream snapshot: quantframe-react @ development (vX.Y.Z)")
+git branch -f vendor/quantframe-react "$NEW"
+
+# 2. rustfmt both snapshots in worktrees under local/, where DDEV can see them.
+git worktree add --detach local/wt-base "$OLD"
+git worktree add --detach local/wt-theirs vendor/quantframe-react
+ddev exec 'for d in wt-base wt-theirs; do (cd local/$d/src-tauri && cargo fmt --all); done'
+for d in base theirs; do
+  git -C local/wt-$d commit -qam "TEMP rustfmt $d"
+  git update-ref refs/sync/fmt-$d "$(git -C local/wt-$d rev-parse HEAD)"
+done
+
+# 3. Merge on a branch, using the formatted base explicitly, and record the
+#    pristine snapshot (not the formatted one) as the commit's second parent.
+git switch -c sync/upstream-X.Y.Z main
+git merge-recursive refs/sync/fmt-base -- HEAD refs/sync/fmt-theirs
+git rev-parse vendor/quantframe-react > "$(git rev-parse --git-dir)/MERGE_HEAD"
+#    ...resolve conflicts, then:
+git worktree remove --force local/wt-base
+git worktree remove --force local/wt-theirs    # or eslint lints their copies of src/
+ddev exec 'cd src-tauri && cargo clippy --fix --allow-dirty --allow-staged --workspace --all-targets && cargo fmt --all'
+ddev check
+git add -A && git commit
+git update-ref -d refs/sync/fmt-base && git update-ref -d refs/sync/fmt-theirs
 ```
 
-Diffing a single file against upstream is still useful for orientation:
+What to watch for while resolving:
+
+- **A clean hunk can still be wrong.** Review every file that *both* sides
+  changed, not just the conflicted ones:
+  `comm -12 <(git diff --name-only refs/sync/fmt-base main | sort) <(git diff --name-only refs/sync/fmt-base refs/sync/fmt-theirs | sort)`.
+  In 1.6.31 the merge cleanly took upstream's `pub struct ItemModule;`, which
+  dropped the field the inventory tabs depend on.
+- **Our side of most conflicts is clippy.** Where upstream changed behaviour
+  and we had only applied lint fixes, take upstream's behaviour and let
+  `clippy --fix` restore the style. Where a file was only ever linted here,
+  take upstream's whole file.
+- **Dead code.** The clippy pass kept unused functions under
+  `#[allow(dead_code)]`. If upstream has since deleted them, let them go.
+- **Lockfiles.** Take upstream's and re-resolve: `ddev pnpm install`, and cargo
+  regenerates `Cargo.lock` on the next build. Check that
+  `pnpm install --frozen-lockfile` passes, because CI runs it.
+- **Identity.** Keep this fork's name, identifier and licensing metadata, but
+  take upstream's version number.
+- **NOTICE.md** gets the new baseline, and a row for anything the merge itself
+  changed.
+
+To check whether upstream has independently implemented one of this fork's
+features or fixes, diff a path against the snapshot:
 
 ```bash
-git diff upstream/development -- src-tauri/src/live_scraper/
+git diff vendor/quantframe-react HEAD -- src-tauri/src/live_scraper/
 ```
-
-If you later decide you *do* want to track upstream again, reverting the
-formatting commit (see `.git-blame-ignore-revs`) is the first step, and the
-clippy commit is the second. Both are isolated and contain nothing else.
 
 ## Development environment
 
