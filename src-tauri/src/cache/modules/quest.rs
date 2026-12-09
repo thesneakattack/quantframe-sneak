@@ -68,14 +68,4 @@ impl QuestModule {
                 )
             })
     }
-    /* -------------------------------------------------------------
-        Vector Functions
-    ------------------------------------------------------------- */
-    // Unused today but part of this type's intended surface; kept rather than
-    // deleted so the capability is not silently lost.
-    #[allow(dead_code)]
-    pub fn get_all_items(&self) -> Result<Vec<CacheQuest>, Error> {
-        let lookup = self.lookup.lock().unwrap();
-        Ok(lookup.get_all_values())
-    }
 }

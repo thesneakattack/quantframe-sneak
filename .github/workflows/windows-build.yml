@@ -27,9 +27,7 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          # Matches the "packageManager" field in package.json.
-          version: 9.12.1
+        # No version: it is read from "packageManager" in package.json, so the two cannot disagree.
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable

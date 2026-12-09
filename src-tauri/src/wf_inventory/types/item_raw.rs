@@ -40,24 +40,6 @@ impl WFInvItemRaw {
         // check alone, that intent was never actually implemented.
         true
     }
-    // Unused today but part of this type's intended surface; kept rather than
-    // deleted so the capability is not silently lost.
-    #[allow(dead_code)]
-    pub fn is_arcane(&self) -> bool {
-        !self.unique_name.contains("/CosmeticEnhancers/Peculiars/")
-            && self
-                .unique_name
-                .contains("/Lotus/Upgrades/CosmeticEnhancers")
-    }
-    // Unused today but part of this type's intended surface; kept rather than
-    // deleted so the capability is not silently lost.
-    #[allow(dead_code)]
-    pub fn is_mod(&self) -> bool {
-        !self.unique_name.contains("/Beginner/")
-            && (self.unique_name.contains("/CosmeticEnhancers/Peculiars/")
-                || self.unique_name.contains("/Lotus/Upgrades/Mods/Railjack/")
-                || !self.is_arcane())
-    }
     pub fn get_upgrade_fingerprint(&self) -> UpgradeFingerprint {
         if self.upgrade_fingerprint.is_none() {
             return UpgradeFingerprint::default();

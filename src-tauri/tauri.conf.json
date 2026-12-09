@@ -24,7 +24,7 @@
   },
   "productName": "Quantframe Sneak",
   "mainBinaryName": "QuantframeSneak",
-  "version": "1.6.29",
+  "version": "1.6.31",
   "identifier": "dev.thesneakattack.quantframe",
   "plugins": {
     "updater": {
@@ -43,6 +43,8 @@
         "title": "Quantframe Sneak",
         "width": 1455,
         "height": 912,
+        "minWidth": 1024,
+        "minHeight": 680,
         "useHttpsScheme": true
       }
     ],
